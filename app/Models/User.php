@@ -44,4 +44,42 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
         ];
     }
+
+    /**
+     * Memeriksa apakah pengguna adalah Admin.
+     * Menerima role admin atau administrator.
+     */
+    public function isAdmin(): bool
+    {
+        return in_array(
+            strtolower(trim($this->role ?? '')),
+            ['admin', 'administrator'],
+            true
+        );
+    }
+
+    /**
+     * Memeriksa apakah pengguna adalah Operator.
+     */
+    public function isOperator(): bool
+    {
+        return strtolower(trim($this->role ?? '')) === 'operator';
+    }
+
+    /**
+     * Memeriksa role pengguna.
+     */
+    public function hasRole(string $role): bool
+    {
+        return strtolower(trim($this->role ?? ''))
+            === strtolower(trim($role));
+    }
+
+    /**
+     * Memeriksa apakah pengguna merupakan Admin atau Operator.
+     */
+    public function isStaff(): bool
+    {
+        return $this->isAdmin() || $this->isOperator();
+    }
 }

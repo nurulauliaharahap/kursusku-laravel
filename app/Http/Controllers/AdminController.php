@@ -6,23 +6,29 @@ use App\Models\User;
 use App\Models\Course;
 use App\Models\Participant;
 use App\Models\Enrollment;
+use Illuminate\Contracts\View\View;
 
 class AdminController extends Controller
 {
-    public function dashboard()
+    /**
+     * Menampilkan dashboard Admin dan Operator.
+     */
+    public function dashboard(): View
     {
         // ======================================
-        // MEMERIKSA AKSES ADMINISTRATOR
+        // MEMERIKSA HAK AKSES ADMIN DAN OPERATOR
         // ======================================
 
-        $role = strtolower(auth()->user()->role ?? '');
+        $user = auth()->user();
 
         abort_unless(
-            in_array($role, ['admin', 'administrator']),
+            $user && in_array(
+                strtolower(trim($user->role ?? '')),
+                ['admin', 'administrator', 'operator']
+            ),
             403,
-            'Anda tidak memiliki akses sebagai administrator.'
+            'Anda tidak memiliki hak akses ke dashboard.'
         );
-
 
         // ======================================
         // STATISTIK PENGGUNA
@@ -30,18 +36,22 @@ class AdminController extends Controller
 
         $totalUsers = User::count();
 
-        $activeUsers = User::whereIn(
-            \Illuminate\Support\Facades\DB::raw('LOWER(status)'),
+        $activeUsers = User::whereRaw(
+            "LOWER(TRIM(status)) IN (?, ?)",
             ['aktif', 'active']
         )->count();
 
         $inactiveUsers = $totalUsers - $activeUsers;
 
-        $totalAdmins = User::whereIn(
-            \Illuminate\Support\Facades\DB::raw('LOWER(role)'),
+        $totalAdmins = User::whereRaw(
+            "LOWER(TRIM(role)) IN (?, ?)",
             ['admin', 'administrator']
         )->count();
 
+        $totalOperators = User::whereRaw(
+            "LOWER(TRIM(role)) = ?",
+            ['operator']
+        )->count();
 
         // ======================================
         // STATISTIK KURSUS
@@ -49,20 +59,17 @@ class AdminController extends Controller
 
         $totalCourses = Course::count();
 
-
         // ======================================
         // STATISTIK PESERTA
         // ======================================
 
         $totalParticipants = Participant::count();
 
-
         // ======================================
-        // STATISTIK ENROLLMENT
+        // STATISTIK PENDAFTARAN KURSUS
         // ======================================
 
         $totalEnrollments = Enrollment::count();
-
 
         // ======================================
         // LIMA PENGGUNA TERBARU
@@ -71,7 +78,6 @@ class AdminController extends Controller
         $recentUsers = User::latest()
             ->take(5)
             ->get();
-
 
         // ======================================
         // LIMA AKTIVITAS LOGIN TERBARU
@@ -82,25 +88,21 @@ class AdminController extends Controller
             ->take(5)
             ->get();
 
-
         // ======================================
         // MENAMPILKAN DASHBOARD
         // ======================================
 
         return view('admin.dashboard', compact(
-
             'totalUsers',
             'activeUsers',
             'inactiveUsers',
             'totalAdmins',
-
+            'totalOperators',
             'totalCourses',
             'totalParticipants',
             'totalEnrollments',
-
             'recentUsers',
             'recentLogins'
-
         ));
     }
 }

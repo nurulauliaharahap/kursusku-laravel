@@ -7,8 +7,9 @@ use App\Models\Enrollment;
 use App\Models\Participant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class EnrollmentController extends Controller
 {
@@ -29,7 +30,6 @@ class EnrollmentController extends Controller
             'courses'
         ));
     }
-
 
     // Menyimpan data enrollment
     public function store(Request $request)
@@ -55,12 +55,18 @@ class EnrollmentController extends Controller
                 'required_with:participant_name',
                 'email',
                 'max:255',
-                Rule::unique('participants', 'email'),
             ],
 
             'course_id' => [
                 'required',
                 'exists:courses,id',
+            ],
+
+            'photo' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png',
+                'max:2048',
             ],
 
         ], [
@@ -83,83 +89,140 @@ class EnrollmentController extends Controller
             'participant_email.email' =>
                 'Format email tidak valid.',
 
-            'participant_email.unique' =>
-                'Email tersebut sudah terdaftar.',
-
             'course_id.required' =>
                 'Silakan pilih kursus terlebih dahulu.',
 
             'course_id.exists' =>
                 'Data kursus tidak ditemukan.',
 
+            'photo.image' =>
+                'File yang diunggah harus berupa gambar.',
+
+            'photo.mimes' =>
+                'Foto harus berformat JPG, JPEG, atau PNG.',
+
+            'photo.max' =>
+                'Ukuran foto maksimal 2 MB.',
+
         ]);
 
+        $photoPath = null;
+        $oldPhoto = null;
 
-        // Memproses data peserta dan enrollment
-        DB::transaction(function () use ($data) {
+        try {
 
-            // Memilih peserta lama
-            if (!empty($data['participant_id'])) {
+            DB::transaction(function () use (
+                $data,
+                $request,
+                &$photoPath,
+                &$oldPhoto
+            ) {
 
-                $participantId = $data['participant_id'];
+                // Memilih peserta lama
+                if (!empty($data['participant_id'])) {
 
-            } else {
+                    $participant = Participant::findOrFail(
+                        $data['participant_id']
+                    );
 
-                // Menambahkan peserta baru
-                $participant = Participant::create([
+                } else {
 
-                    'name' => $data['participant_name'],
+                    // Memeriksa email peserta
+                    // Jika email sudah ada, gunakan peserta lama
+                    $participant = Participant::where(
+                        'email',
+                        $data['participant_email']
+                    )->first();
 
-                    'email' => $data['participant_email'],
+                    // Jika email belum ada, buat peserta baru
+                    if (!$participant) {
 
+                        $participant = Participant::create([
+                            'name' => $data['participant_name'],
+                            'email' => $data['participant_email'],
+                        ]);
+
+                    }
+                }
+
+                // Memeriksa pendaftaran ganda
+                $alreadyRegistered = Enrollment::where(
+                    'participant_id',
+                    $participant->id
+                )
+                    ->where('course_id', $data['course_id'])
+                    ->exists();
+
+                // Jika peserta sudah terdaftar
+                if ($alreadyRegistered) {
+
+                    throw ValidationException::withMessages([
+                        'course_id' =>
+                            'Peserta ini sudah terdaftar pada kursus tersebut.',
+                    ]);
+
+                }
+
+                // Upload foto peserta jika tersedia
+                if ($request->hasFile('photo')) {
+
+                    $photoPath = $request->file('photo')
+                        ->store('participants', 'public');
+
+                    // Menyimpan foto lama untuk dihapus
+                    $oldPhoto = $participant->photo;
+
+                    // Memperbarui foto peserta
+                    $participant->photo = $photoPath;
+
+                    $participant->save();
+                }
+
+                // Menyimpan data enrollment
+                Enrollment::create([
+                    'participant_id' => $participant->id,
+                    'course_id' => $data['course_id'],
+                    'status' => 'registered',
                 ]);
 
-                $participantId = $participant->id;
+            });
+
+            // Menghapus foto lama setelah transaksi berhasil
+            if ($oldPhoto && $photoPath) {
+                Storage::disk('public')->delete($oldPhoto);
             }
 
+            // Kembali ke halaman laporan jika berhasil
+            return redirect()
+                ->route('enrollments.index')
+                ->with(
+                    'success',
+                    'Enrollment berhasil ditambahkan!'
+                );
 
-            // Memeriksa pendaftaran ganda
-            $alreadyRegistered = Enrollment::where(
-                'participant_id',
-                $participantId
-            )
-                ->where('course_id', $data['course_id'])
-                ->exists();
+        } catch (Throwable $e) {
 
-
-            // Jika peserta sudah terdaftar
-            if ($alreadyRegistered) {
-
-                throw ValidationException::withMessages([
-
-                    'course_id' =>
-                        'Peserta ini sudah terdaftar pada kursus tersebut.',
-
-                ]);
-
+            // Menghapus foto baru jika transaksi gagal
+            if ($photoPath) {
+                Storage::disk('public')->delete($photoPath);
             }
 
+            // Mengembalikan error validasi
+            if ($e instanceof ValidationException) {
+                throw $e;
+            }
 
-            // Menyimpan data enrollment
-            Enrollment::create([
+            // Jika terjadi kesalahan lainnya
+            report($e);
 
-                'participant_id' => $participantId,
-
-                'course_id' => $data['course_id'],
-
-                'status' => 'registered',
-
-            ]);
-
-        });
-
-
-        // Kembali ke halaman laporan jika berhasil
-        return redirect()
-            ->route('enrollments.index')
-            ->with('success', 'Enrollment berhasil ditambahkan!');
+            return back()
+                ->withInput()
+                ->with(
+                    'error',
+                    'Terjadi kesalahan saat menyimpan enrollment. Silakan coba kembali.'
+                );
+        }
     }
-
 
     // Menampilkan laporan enrollment
     public function index()
