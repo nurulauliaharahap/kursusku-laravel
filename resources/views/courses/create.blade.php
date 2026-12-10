@@ -107,6 +107,36 @@
         padding-left: 20px;
     }
 
+    .cover-preview-wrapper,
+    .video-preview-wrapper {
+        margin-top: 12px;
+    }
+
+    .cover-preview {
+        display: none;
+        width: 100%;
+        max-width: 320px;
+        height: 180px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid #bbf7d0;
+    }
+
+    .video-preview {
+        display: none;
+        width: 100%;
+        max-width: 480px;
+        border-radius: 10px;
+        border: 1px solid #bbf7d0;
+        background: #000;
+    }
+
+    .upload-info {
+        color: #6b7280;
+        font-size: 12px;
+        margin-top: 6px;
+    }
+
     .form-actions {
         display: flex;
         gap: 10px;
@@ -173,9 +203,13 @@
 
     <div class="course-form-card">
 
-        <form action="{{ route('courses.store') }}" method="POST">
+        <form action="{{ route('courses.store') }}"
+              method="POST"
+              enctype="multipart/form-data">
+
             @csrf
 
+            {{-- PESAN VALIDASI --}}
             @if ($errors->any())
                 <div class="error-box">
                     <strong>Data belum berhasil disimpan!</strong>
@@ -189,70 +223,157 @@
 
             <div class="form-grid">
 
+                {{-- KODE KURSUS --}}
                 <div class="form-group">
                     <label for="code">Kode Kursus *</label>
-                    <input type="text" id="code" name="code"
-                        value="{{ old('code') }}"
-                        placeholder="Contoh: WEB-101"
-                        maxlength="20">
+
+                    <input type="text"
+                           id="code"
+                           name="code"
+                           value="{{ old('code') }}"
+                           placeholder="Contoh: WEB-101"
+                           maxlength="20">
+
                     @error('code')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
                 </div>
 
+                {{-- NAMA KURSUS --}}
                 <div class="form-group">
                     <label for="name">Nama Kursus *</label>
-                    <input type="text" id="name" name="name"
-                        value="{{ old('name') }}"
-                        placeholder="Contoh: Web Dasar"
-                        maxlength="120">
+
+                    <input type="text"
+                           id="name"
+                           name="name"
+                           value="{{ old('name') }}"
+                           placeholder="Contoh: Web Dasar"
+                           maxlength="120">
+
                     @error('name')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
                 </div>
 
+                {{-- DESKRIPSI --}}
                 <div class="form-group full-width">
                     <label for="description">Deskripsi Kursus</label>
-                    <textarea id="description" name="description"
-                        rows="2"
-                        placeholder="Tuliskan deskripsi kursus...">{{ old('description') }}</textarea>
+
+                    <textarea id="description"
+                              name="description"
+                              rows="3"
+                              placeholder="Tuliskan deskripsi kursus...">{{ old('description') }}</textarea>
+
                     @error('description')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
                 </div>
 
+                {{-- FOTO SAMPUL --}}
+                <div class="form-group full-width">
+                    <label for="cover_image">Foto Sampul Kursus</label>
+
+                    <input type="file"
+                           id="cover_image"
+                           name="cover_image"
+                           accept="image/jpeg,image/png,image/webp">
+
+                    <p class="upload-info">
+                        Format JPG, JPEG, PNG, atau WEBP.
+                        Ukuran maksimal 2 MB.
+                    </p>
+
+                    <div class="cover-preview-wrapper">
+                        <img id="coverPreview"
+                             class="cover-preview"
+                             alt="Pratinjau foto sampul kursus">
+                    </div>
+
+                    @error('cover_image')
+                        <span class="form-error">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                {{-- VIDEO KURSUS --}}
+                <div class="form-group full-width">
+                    <label for="video_path">Video Materi Kursus</label>
+
+                    <input type="file"
+                           id="video_path"
+                           name="video_path"
+                           accept="video/mp4,video/quicktime,video/webm">
+
+                    <p class="upload-info">
+                        Format video MP4, MOV, atau WEBM.
+                        Ukuran maksimal 50 MB.
+                    </p>
+
+                    <div class="video-preview-wrapper">
+                        <video id="videoPreview"
+                               class="video-preview"
+                               controls
+                               preload="metadata">
+                            Browser kamu tidak mendukung pemutaran video.
+                        </video>
+                    </div>
+
+                    @error('video_path')
+                        <span class="form-error">{{ $message }}</span>
+                    @enderror
+                </div>
+
+                {{-- BIAYA KURSUS --}}
                 <div class="form-group">
                     <label for="fee">Biaya Kursus (Rp) *</label>
-                    <input type="number" id="fee" name="fee"
-                        value="{{ old('fee', 0) }}"
-                        min="0" placeholder="300000">
+
+                    <input type="number"
+                           id="fee"
+                           name="fee"
+                           value="{{ old('fee', 0) }}"
+                           min="0"
+                           placeholder="300000">
+
                     @error('fee')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
                 </div>
 
+                {{-- KUOTA PESERTA --}}
                 <div class="form-group">
                     <label for="quota">Kuota Peserta *</label>
-                    <input type="number" id="quota" name="quota"
-                        value="{{ old('quota', 20) }}"
-                        min="1" max="500">
+
+                    <input type="number"
+                           id="quota"
+                           name="quota"
+                           value="{{ old('quota', 20) }}"
+                           min="1"
+                           max="500">
+
                     @error('quota')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
                 </div>
 
+                {{-- TANGGAL MULAI --}}
                 <div class="form-group">
                     <label for="start_date">Tanggal Mulai *</label>
-                    <input type="date" id="start_date" name="start_date"
-                        value="{{ old('start_date') }}">
+
+                    <input type="date"
+                           id="start_date"
+                           name="start_date"
+                           value="{{ old('start_date') }}">
+
                     @error('start_date')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
                 </div>
 
+                {{-- STATUS KURSUS --}}
                 <div class="form-group">
                     <label for="status">Status Kursus *</label>
+
                     <select id="status" name="status">
+
                         <option value="draft"
                             {{ old('status', 'draft') == 'draft' ? 'selected' : '' }}>
                             Draft
@@ -267,7 +388,9 @@
                             {{ old('status') == 'closed' ? 'selected' : '' }}>
                             Closed
                         </option>
+
                     </select>
+
                     @error('status')
                         <span class="form-error">{{ $message }}</span>
                     @enderror
@@ -275,7 +398,9 @@
 
             </div>
 
+            {{-- TOMBOL AKSI --}}
             <div class="form-actions">
+
                 <button type="submit" class="btn-save">
                     ✓ Simpan Kursus
                 </button>
@@ -283,11 +408,104 @@
                 <a href="{{ route('courses.index') }}" class="btn-back">
                     ← Kembali
                 </a>
+
             </div>
 
         </form>
 
     </div>
 </div>
+
+{{-- SCRIPT PRATINJAU FOTO DAN VIDEO --}}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // PRATINJAU FOTO
+        const imageInput = document.getElementById('cover_image');
+        const imagePreview = document.getElementById('coverPreview');
+
+        imageInput.addEventListener('change', function () {
+
+            const file = this.files[0];
+
+            if (!file) {
+                imagePreview.src = '';
+                imagePreview.style.display = 'none';
+                return;
+            }
+
+            const allowedTypes = [
+                'image/jpeg',
+                'image/png',
+                'image/webp'
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                alert('Format gambar harus JPG, JPEG, PNG, atau WEBP.');
+                this.value = '';
+                imagePreview.src = '';
+                imagePreview.style.display = 'none';
+                return;
+            }
+
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Ukuran foto maksimal 2 MB.');
+                this.value = '';
+                imagePreview.src = '';
+                imagePreview.style.display = 'none';
+                return;
+            }
+
+            imagePreview.src = URL.createObjectURL(file);
+            imagePreview.style.display = 'block';
+        });
+
+        // PRATINJAU VIDEO
+        const videoInput = document.getElementById('video_path');
+        const videoPreview = document.getElementById('videoPreview');
+
+        videoInput.addEventListener('change', function () {
+
+            const file = this.files[0];
+
+            if (!file) {
+                videoPreview.pause();
+                videoPreview.removeAttribute('src');
+                videoPreview.load();
+                videoPreview.style.display = 'none';
+                return;
+            }
+
+            const allowedTypes = [
+                'video/mp4',
+                'video/quicktime',
+                'video/webm'
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                alert('Format video harus MP4, MOV, atau WEBM.');
+                this.value = '';
+                videoPreview.removeAttribute('src');
+                videoPreview.load();
+                videoPreview.style.display = 'none';
+                return;
+            }
+
+            if (file.size > 50 * 1024 * 1024) {
+                alert('Ukuran video maksimal 50 MB.');
+                this.value = '';
+                videoPreview.removeAttribute('src');
+                videoPreview.load();
+                videoPreview.style.display = 'none';
+                return;
+            }
+
+            videoPreview.src = URL.createObjectURL(file);
+            videoPreview.style.display = 'block';
+            videoPreview.load();
+        });
+
+    });
+</script>
 
 @endsection

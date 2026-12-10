@@ -10,13 +10,12 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ParticipantController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\ActivityLogController;
 
 
-/*
-|--------------------------------------------------------------------------
-| PEMERIKSAAN ROLE
-|--------------------------------------------------------------------------
-*/
+// ==========================================
+// PEMERIKSAAN ROLE
+// ==========================================
 
 $isAdmin = function () {
     $role = strtolower(trim(auth()->user()->role ?? ''));
@@ -24,47 +23,39 @@ $isAdmin = function () {
     return in_array($role, ['admin', 'administrator'], true);
 };
 
-$isStaff = function () {
+$isOperator = function () {
     $role = strtolower(trim(auth()->user()->role ?? ''));
 
-    return in_array(
-        $role,
-        ['admin', 'administrator', 'operator'],
-        true
-    );
+    return $role === 'operator';
 };
 
 
-/*
-|--------------------------------------------------------------------------
-| LOGIN
-|--------------------------------------------------------------------------
-*/
+// ==========================================
+// LOGIN
+// ==========================================
 
 Route::middleware('guest')->group(function () {
+
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.process');
+
 });
 
 
-/*
-|--------------------------------------------------------------------------
-| BERANDA
-|--------------------------------------------------------------------------
-*/
+// ==========================================
+// BERANDA
+// ==========================================
 
 Route::get('/', [HomeController::class, 'index'])
     ->name('home');
 
 
-/*
-|--------------------------------------------------------------------------
-| PENDAFTARAN PESERTA PUBLIK
-|--------------------------------------------------------------------------
-*/
+// ==========================================
+// PENDAFTARAN PUBLIK
+// ==========================================
 
 Route::get('/daftar', function () {
     return view('daftar');
@@ -73,163 +64,185 @@ Route::get('/daftar', function () {
 Route::post('/daftar', [ParticipantController::class, 'store'])
     ->name('daftar.proses');
 
-
-/*
-|--------------------------------------------------------------------------
-| HALAMAN PENDAFTARAN BERHASIL
-|--------------------------------------------------------------------------
-*/
-
 Route::get('/daftar-berhasil', function () {
+
     $pendaftaran = session('pendaftaran');
 
-    // Jika halaman dibuka tanpa data pendaftaran, kembali ke form.
     if (!$pendaftaran) {
         return redirect()->route('daftar');
     }
 
     return view('daftar-berhasil', compact('pendaftaran'));
+
 })->name('daftar.berhasil');
 
 
-/*
-|--------------------------------------------------------------------------
-| LUPA PASSWORD
-|--------------------------------------------------------------------------
-*/
+// ==========================================
+// LUPA PASSWORD
+// ==========================================
 
 Route::get('/lupa-password', function () {
     return view('auth.forgot-password');
 })->name('password.request');
 
 
-/*
-|--------------------------------------------------------------------------
-| KETERSEDIAAN KURSUS
-|--------------------------------------------------------------------------
-*/
+// ==========================================
+// KETERSEDIAAN KURSUS
+// ==========================================
 
 Route::get('/courses/{course}/availability', function (int $course) {
+
     $availability = [
-        1 => [
-            'course' => 'Web Dasar',
-            'remaining' => 12,
-        ],
-        2 => [
-            'course' => 'PHP Dasar',
-            'remaining' => 8,
-        ],
-        3 => [
-            'course' => 'Laravel Dasar',
-            'remaining' => 4,
-        ],
+        1 => ['course' => 'Web Dasar', 'remaining' => 12],
+        2 => ['course' => 'PHP Dasar', 'remaining' => 8],
+        3 => ['course' => 'Laravel Dasar', 'remaining' => 4],
     ];
 
     abort_unless(isset($availability[$course]), 404);
 
     return response()->json($availability[$course]);
+
 })->name('courses.availability');
 
 
-/*
-|--------------------------------------------------------------------------
-| ROUTE YANG MEMERLUKAN LOGIN
-|--------------------------------------------------------------------------
-*/
+// ==========================================
+// ROUTE KHUSUS PENGGUNA LOGIN
+// ==========================================
 
-Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
+Route::middleware('auth')->group(function () use ($isAdmin, $isOperator) {
 
-    /*
-    |--------------------------------------------------------------------------
-    | DASHBOARD ADMIN DAN OPERATOR
-    |--------------------------------------------------------------------------
-    */
 
-    Route::get('/admin/dashboard', function () use ($isStaff) {
+    // ======================================
+    // DASHBOARD ADMIN
+    // ADMIN SAJA
+    // ======================================
+
+    Route::get('/admin/dashboard', function () use ($isAdmin) {
+
         abort_unless(
-            $isStaff(),
+            $isAdmin(),
             403,
-            'Hanya Admin dan Operator yang boleh mengakses dashboard.'
+            'Hanya Admin yang boleh mengakses halaman ini.'
         );
 
         return app()->call([
             app(AdminController::class),
             'dashboard',
         ]);
+
     })->name('admin.dashboard');
 
 
-    /*
-    |--------------------------------------------------------------------------
-    | DAFTAR PESERTA
-    | Admin dan Operator
-    |--------------------------------------------------------------------------
-    */
+    // ======================================
+    // AUDIT LOG AKTIVITAS
+    // ADMIN SAJA
+    // ======================================
 
-    Route::get('/participants', function () use ($isStaff) {
+    Route::get('/admin/activity-logs', function () use ($isAdmin) {
+
         abort_unless(
-            $isStaff(),
+            $isAdmin(),
             403,
-            'Hanya Admin dan Operator yang boleh mengakses daftar peserta.'
+            'Hanya Admin yang boleh mengakses Audit Log.'
+        );
+
+        return app()->call([
+            app(ActivityLogController::class),
+            'index',
+        ]);
+
+    })->name('admin.activity-logs.index');
+
+
+    // ======================================
+    // DASHBOARD OPERATOR
+    // OPERATOR SAJA
+    // ======================================
+
+    Route::get('/operator/dashboard', function () use ($isOperator) {
+
+        abort_unless(
+            $isOperator(),
+            403,
+            'Hanya Operator yang boleh mengakses halaman ini.'
+        );
+
+        return view('operator.dashboard');
+
+    })->name('operator.dashboard');
+
+
+    // ======================================
+    // DATA PESERTA
+    // ADMIN SAJA
+    // ======================================
+
+    Route::get('/participants', function () use ($isAdmin) {
+
+        abort_unless(
+            $isAdmin(),
+            403,
+            'Hanya Admin yang boleh mengakses peserta.'
         );
 
         return app()->call([
             app(ParticipantController::class),
             'index',
         ]);
+
     })->name('participants.index');
 
 
-    // Detail peserta
-    Route::get('/participants/{participant}', function ($participant) use ($isStaff) {
+    Route::get('/participants/{participant}', function ($participant) use ($isAdmin) {
+
         abort_unless(
-            $isStaff(),
+            $isAdmin(),
             403,
-            'Hanya Admin dan Operator yang boleh melihat detail peserta.'
+            'Hanya Admin yang boleh melihat peserta.'
         );
 
         return app()->call(
             [app(ParticipantController::class), 'show'],
             ['id' => $participant]
         );
-    })->whereNumber('participant')
-      ->name('participants.show');
+
+    })->whereNumber('participant')->name('participants.show');
 
 
-    // Form edit peserta
-    Route::get('/participants/{participant}/edit', function ($participant) use ($isStaff) {
+    Route::get('/participants/{participant}/edit', function ($participant) use ($isAdmin) {
+
         abort_unless(
-            $isStaff(),
+            $isAdmin(),
             403,
-            'Hanya Admin dan Operator yang boleh mengedit peserta.'
+            'Hanya Admin yang boleh mengedit peserta.'
         );
 
         return app()->call(
             [app(ParticipantController::class), 'edit'],
             ['id' => $participant]
         );
-    })->whereNumber('participant')
-      ->name('participants.edit');
+
+    })->whereNumber('participant')->name('participants.edit');
 
 
-    // Proses update peserta
-    Route::put('/participants/{participant}', function ($participant) use ($isStaff) {
+    Route::put('/participants/{participant}', function ($participant) use ($isAdmin) {
+
         abort_unless(
-            $isStaff(),
+            $isAdmin(),
             403,
-            'Hanya Admin dan Operator yang boleh mengedit peserta.'
+            'Hanya Admin yang boleh mengedit peserta.'
         );
 
         return app()->call(
             [app(ParticipantController::class), 'update'],
             ['id' => $participant]
         );
-    })->whereNumber('participant')
-      ->name('participants.update');
+
+    })->whereNumber('participant')->name('participants.update');
 
 
-    // Hapus peserta — Admin saja
     Route::delete('/participants/{participant}', function ($participant) use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -240,18 +253,17 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             [app(ParticipantController::class), 'destroy'],
             ['id' => $participant]
         );
-    })->whereNumber('participant')
-      ->name('participants.destroy');
+
+    })->whereNumber('participant')->name('participants.destroy');
 
 
-    /*
-    |--------------------------------------------------------------------------
-    | AKUN STAF
-    | Admin saja
-    |--------------------------------------------------------------------------
-    */
+    // ======================================
+    // MANAJEMEN AKUN STAF
+    // ADMIN SAJA
+    // ======================================
 
     Route::get('/admin/users', function () use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -262,10 +274,12 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             app(StaffController::class),
             'index',
         ]);
+
     })->name('admin.users.index');
 
 
     Route::get('/admin/users/create', function () use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -276,10 +290,12 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             app(StaffController::class),
             'create',
         ]);
+
     })->name('admin.users.create');
 
 
     Route::post('/admin/users', function () use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -290,45 +306,62 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             app(StaffController::class),
             'store',
         ]);
+
     })->name('admin.users.store');
 
 
-    /*
-    |--------------------------------------------------------------------------
-    | KURSUS
-    |--------------------------------------------------------------------------
-    */
+    // ======================================
+    // MANAJEMEN KURSUS
+    // ADMIN DAN OPERATOR
+    // ======================================
 
     Route::get('/courses', [CourseController::class, 'index'])
         ->name('courses.index');
 
+
+    // Form tambah kursus - ADMIN SAJA
+
     Route::get('/courses/create', [CourseController::class, 'create'])
         ->name('courses.create');
+
+
+    // Menyimpan kursus - ADMIN SAJA
 
     Route::post('/courses', [CourseController::class, 'store'])
         ->name('courses.store');
 
-    Route::get('/courses/{course}', [CourseController::class, 'show'])
-        ->name('courses.show');
+
+    // Form edit kursus - ADMIN DAN OPERATOR
 
     Route::get('/courses/{course}/edit', [CourseController::class, 'edit'])
         ->name('courses.edit');
 
+
+    // Memperbarui kursus - ADMIN DAN OPERATOR
+
     Route::put('/courses/{course}', [CourseController::class, 'update'])
         ->name('courses.update');
+
+
+    // Detail kursus - ADMIN DAN OPERATOR
+
+    Route::get('/courses/{course}', [CourseController::class, 'show'])
+        ->name('courses.show');
+
+
+    // Menghapus kursus - ADMIN SAJA
 
     Route::delete('/courses/{course}', [CourseController::class, 'destroy'])
         ->name('courses.destroy');
 
 
-    /*
-    |--------------------------------------------------------------------------
-    | ENROLLMENT
-    | Admin saja
-    |--------------------------------------------------------------------------
-    */
+    // ======================================
+    // ENROLLMENT
+    // ADMIN SAJA
+    // ======================================
 
     Route::get('/enrollments', function () use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -339,10 +372,12 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             app(EnrollmentController::class),
             'index',
         ]);
+
     })->name('enrollments.index');
 
 
     Route::get('/enrollments/create', function () use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -353,10 +388,12 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             app(EnrollmentController::class),
             'create',
         ]);
+
     })->name('enrollments.create');
 
 
     Route::post('/enrollments', function () use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -367,17 +404,17 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             app(EnrollmentController::class),
             'store',
         ]);
+
     })->name('enrollments.store');
 
 
-    /*
-    |--------------------------------------------------------------------------
-    | PROFIL
-    | Admin saja
-    |--------------------------------------------------------------------------
-    */
+    // ======================================
+    // PROFIL
+    // ADMIN SAJA
+    // ======================================
 
     Route::get('/profile', function () use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -388,10 +425,12 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             app(ProfileController::class),
             'index',
         ]);
+
     })->name('profile');
 
 
     Route::put('/profile', function () use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -402,10 +441,12 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             app(ProfileController::class),
             'update',
         ]);
+
     })->name('profile.update');
 
 
     Route::put('/profile/password', function () use ($isAdmin) {
+
         abort_unless(
             $isAdmin(),
             403,
@@ -416,15 +457,15 @@ Route::middleware('auth')->group(function () use ($isAdmin, $isStaff) {
             app(ProfileController::class),
             'updatePassword',
         ]);
+
     })->name('profile.password');
 
 
-    /*
-    |--------------------------------------------------------------------------
-    | LOGOUT
-    |--------------------------------------------------------------------------
-    */
+    // ======================================
+    // LOGOUT
+    // ======================================
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
+
 });

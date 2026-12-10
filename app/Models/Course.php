@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Course extends Model
 {
+    /**
+     * Kolom yang boleh diisi secara mass assignment.
+     */
     protected $fillable = [
         'code',
         'name',
@@ -16,10 +19,17 @@ class Course extends Model
         'quota',
         'start_date',
         'status',
+        'cover_image',
+        'video_path',
     ];
 
+    /**
+     * Konversi tipe data.
+     */
     protected $casts = [
         'start_date' => 'date',
+        'fee' => 'integer',
+        'quota' => 'integer',
     ];
 
     /**
@@ -35,8 +45,11 @@ class Course extends Model
      */
     public function participants(): BelongsToMany
     {
-        return $this->belongsToMany(Participant::class, 'enrollments')
-            ->withPivot('status')
-            ->withTimestamps();
+        return $this->belongsToMany(
+            Participant::class,
+            'enrollments'
+        )
+        ->withPivot('status')
+        ->withTimestamps();
     }
 }

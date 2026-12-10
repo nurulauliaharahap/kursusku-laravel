@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Participant;
+use App\Support\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -16,15 +17,12 @@ class EnrollmentController extends Controller
     // Menampilkan form enrollment
     public function create()
     {
-        // Mengambil seluruh data peserta
         $participants = Participant::orderBy('name')->get();
 
-        // Mengambil kursus yang masih berstatus open
         $courses = Course::where('status', 'open')
             ->orderBy('name')
             ->get();
 
-        // Menampilkan halaman form enrollment
         return view('enrollments.create', compact(
             'participants',
             'courses'
@@ -109,14 +107,27 @@ class EnrollmentController extends Controller
         $photoPath = null;
         $oldPhoto = null;
 
+        // Menyiapkan data untuk Audit Log
+        $newParticipant = false;
+        $participant = null;
+        $enrollment = null;
+        $course = null;
+
         try {
 
             DB::transaction(function () use (
                 $data,
                 $request,
                 &$photoPath,
-                &$oldPhoto
+                &$oldPhoto,
+                &$newParticipant,
+                &$participant,
+                &$enrollment,
+                &$course
             ) {
+
+                // Mengambil data kursus
+                $course = Course::findOrFail($data['course_id']);
 
                 // Memilih peserta lama
                 if (!empty($data['participant_id'])) {
@@ -128,13 +139,12 @@ class EnrollmentController extends Controller
                 } else {
 
                     // Memeriksa email peserta
-                    // Jika email sudah ada, gunakan peserta lama
                     $participant = Participant::where(
                         'email',
                         $data['participant_email']
                     )->first();
 
-                    // Jika email belum ada, buat peserta baru
+                    // Membuat peserta baru jika belum tersedia
                     if (!$participant) {
 
                         $participant = Participant::create([
@@ -142,6 +152,7 @@ class EnrollmentController extends Controller
                             'email' => $data['participant_email'],
                         ]);
 
+                        $newParticipant = true;
                     }
                 }
 
@@ -153,14 +164,12 @@ class EnrollmentController extends Controller
                     ->where('course_id', $data['course_id'])
                     ->exists();
 
-                // Jika peserta sudah terdaftar
                 if ($alreadyRegistered) {
 
                     throw ValidationException::withMessages([
                         'course_id' =>
                             'Peserta ini sudah terdaftar pada kursus tersebut.',
                     ]);
-
                 }
 
                 // Upload foto peserta jika tersedia
@@ -169,17 +178,15 @@ class EnrollmentController extends Controller
                     $photoPath = $request->file('photo')
                         ->store('participants', 'public');
 
-                    // Menyimpan foto lama untuk dihapus
                     $oldPhoto = $participant->photo;
 
-                    // Memperbarui foto peserta
                     $participant->photo = $photoPath;
 
                     $participant->save();
                 }
 
-                // Menyimpan data enrollment
-                Enrollment::create([
+                // Menyimpan Enrollment
+                $enrollment = Enrollment::create([
                     'participant_id' => $participant->id,
                     'course_id' => $data['course_id'],
                     'status' => 'registered',
@@ -187,12 +194,43 @@ class EnrollmentController extends Controller
 
             });
 
+            // =====================================
+            // AUDIT LOG: CREATE PARTICIPANT
+            // =====================================
+
+            if ($newParticipant) {
+
+                ActivityLogger::log(
+                    'CREATE',
+                    'Participant',
+                    $participant->id,
+                    'Menambahkan Participant ' .
+                    $participant->name .
+                    ' melalui form Enrollment.'
+                );
+            }
+
+            // =====================================
+            // AUDIT LOG: CREATE ENROLLMENT
+            // =====================================
+
+            ActivityLogger::log(
+                'CREATE',
+                'Enrollment',
+                $enrollment->id,
+                'Mendaftarkan Participant ' .
+                $participant->name .
+                ' ke Course ' .
+                $course->name .
+                '. Status: registered.'
+            );
+
             // Menghapus foto lama setelah transaksi berhasil
             if ($oldPhoto && $photoPath) {
+
                 Storage::disk('public')->delete($oldPhoto);
             }
 
-            // Kembali ke halaman laporan jika berhasil
             return redirect()
                 ->route('enrollments.index')
                 ->with(
@@ -204,15 +242,16 @@ class EnrollmentController extends Controller
 
             // Menghapus foto baru jika transaksi gagal
             if ($photoPath) {
+
                 Storage::disk('public')->delete($photoPath);
             }
 
             // Mengembalikan error validasi
             if ($e instanceof ValidationException) {
+
                 throw $e;
             }
 
-            // Jika terjadi kesalahan lainnya
             report($e);
 
             return back()
@@ -227,7 +266,6 @@ class EnrollmentController extends Controller
     // Menampilkan laporan enrollment
     public function index()
     {
-        // Mengambil data enrollment beserta relasinya
         $enrollments = Enrollment::with([
             'participant',
             'course'
@@ -235,7 +273,6 @@ class EnrollmentController extends Controller
             ->latest()
             ->get();
 
-        // Menampilkan halaman laporan enrollment
         return view('enrollments.index', compact(
             'enrollments'
         ));

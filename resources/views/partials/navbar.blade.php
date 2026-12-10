@@ -1,3 +1,10 @@
+@php
+    $role = strtolower(trim(auth()->user()->role ?? ''));
+
+    $isAdmin = in_array($role, ['admin', 'administrator'], true);
+    $isOperator = $role === 'operator';
+@endphp
+
 <nav class="navbar navbar-expand-lg navbar-dark">
     <div class="container">
 
@@ -56,41 +63,66 @@
                 </li>
 
 
-                {{-- KELOLA KURSUS --}}
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ route('courses.index') }}">
-                        Kelola Kursus
-                    </a>
-                </li>
-
-
-                {{-- TAMBAH KURSUS --}}
-                <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
-                    <a class="btn btn-light text-success fw-bold px-4"
-                       href="{{ route('courses.create') }}">
-                        + Tambah Kursus
-                    </a>
-                </li>
-
-
-                {{-- MENU JIKA SUDAH LOGIN --}}
+                {{-- MENU PENGGUNA LOGIN --}}
                 @auth
 
-                    {{-- DASHBOARD --}}
-                    <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
-                        <a class="nav-link" href="{{ route('admin.dashboard') }}">
-                            Dashboard
-                        </a>
-                    </li>
-
-
-                    {{-- PROFIL SAYA --}}
+                    {{-- KELOLA KURSUS --}}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('profile') }}">
-                            Profil Saya
+                        <a class="nav-link" href="{{ route('courses.index') }}">
+                            Kelola Kursus
                         </a>
                     </li>
-                    
+
+
+                    {{-- MENU KHUSUS ADMIN --}}
+                    @if ($isAdmin)
+
+                        {{-- DASHBOARD ADMIN --}}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('admin.dashboard') }}">
+                                Dashboard
+                            </a>
+                        </li>
+
+
+                        {{-- PROFIL ADMIN --}}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('profile') }}">
+                                Profil Saya
+                            </a>
+                        </li>
+
+
+                        {{-- AUDIT LOG --}}
+                        <li class="nav-item">
+                            <a class="nav-link"
+                               href="{{ route('admin.activity-logs.index') }}">
+                                Audit Log
+                            </a>
+                        </li>
+
+
+                        {{-- TAMBAH KURSUS --}}
+                        <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+                            <a class="btn btn-light text-success fw-bold px-4"
+                               href="{{ route('courses.create') }}">
+                                + Tambah Kursus
+                            </a>
+                        </li>
+
+                    @endif
+
+
+                    {{-- MENU KHUSUS OPERATOR --}}
+                    @if ($isOperator)
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ route('operator.dashboard') }}">
+                                Dashboard
+                            </a>
+                        </li>
+
+                    @endif
 
 
                     {{-- TOMBOL LOGOUT --}}
@@ -112,7 +144,7 @@
 
                 @else
 
-                    {{-- TOMBOL LOGIN JIKA BELUM LOGIN --}}
+                    {{-- TOMBOL LOGIN --}}
                     <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
 
                         <a class="btn btn-success border border-light fw-bold px-4"

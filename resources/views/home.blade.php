@@ -15,22 +15,28 @@
 
         body {
             margin: 0;
-            background: #f0fdf4;
-            color: #263b2d;
             font-family: Arial, sans-serif;
+            background: #f4faf5;
+            color: #263b2d;
         }
 
+        .container {
+            width: 92%;
+            max-width: 1250px;
+            margin: auto;
+        }
+
+        /* NAVBAR */
         .navbar {
             background: linear-gradient(90deg, #14532d, #15803d);
-            padding: 15px 0;
-            box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+            padding: 12px 0;
+            box-shadow: 0 3px 12px rgba(0,0,0,.10);
         }
 
         .navbar-content {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
             gap: 15px;
         }
 
@@ -40,27 +46,29 @@
             gap: 10px;
             color: white;
             text-decoration: none;
-            font-size: 23px;
+            font-size: 22px;
             font-weight: bold;
         }
 
         .logo {
-            width: 45px;
-            height: 45px;
-            object-fit: cover;
+            width: 42px;
+            height: 42px;
             border-radius: 50%;
+            object-fit: cover;
+            background: white;
         }
 
         .navbar nav {
             display: flex;
             align-items: center;
+            gap: 20px;
             flex-wrap: wrap;
-            gap: 18px;
         }
 
         .navbar nav a {
             color: white;
             text-decoration: none;
+            font-size: 13px;
             font-weight: bold;
         }
 
@@ -68,41 +76,38 @@
             color: #bbf7d0;
         }
 
-        .navbar nav .nav-button {
+        .nav-login {
             background: white;
-            color: #166534;
-            padding: 10px 15px;
-            border-radius: 8px;
+            color: #166534 !important;
+            padding: 9px 16px;
+            border-radius: 7px;
         }
 
-        .navbar nav .nav-button:hover {
-            background: #dcfce7;
-            color: #14532d;
+        /* TOMBOL ENROLLMENT */
+        .nav-enrollment {
+            background: #bbf7d0;
+            color: #14532d !important;
+            padding: 9px 14px;
+            border-radius: 7px;
         }
 
-        /* TOMBOL LOGIN NAVBAR */
-        .navbar nav .login-nav-button {
-            background: #059669;
-            color: white;
-            padding: 10px 18px;
-            border-radius: 8px;
-            border: 1px solid white;
+        .nav-enrollment:hover {
+            background: white;
+            color: #14532d !important;
         }
 
-        .navbar nav .login-nav-button:hover {
-            background: #047857;
-            color: white;
-        }
-
+        /* HERO */
         .hero {
+            margin-top: 25px;
+            padding: 35px 40px;
+            min-height: 250px;
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            gap: 30px;
-            background: linear-gradient(135deg, #dcfce7, #bbf7d0);
-            border-radius: 20px;
-            padding: 45px;
-            margin-top: 35px;
+            justify-content: space-between;
+            gap: 25px;
+            border-radius: 18px;
+            background: linear-gradient(120deg, #dcfce7, #bbf7d0);
+            overflow: hidden;
         }
 
         .hero-content {
@@ -111,178 +116,282 @@
 
         .hero-label {
             color: #15803d;
+            font-size: 12px;
             font-weight: bold;
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
+            margin: 0 0 12px;
         }
 
         .hero h1 {
             color: #14532d;
-            font-size: 38px;
-            line-height: 1.25;
+            font-size: 34px;
+            line-height: 1.2;
+            margin: 0 0 13px;
+            max-width: 650px;
         }
 
-        .hero-content p {
+        .hero-description {
+            color: #475569;
+            font-size: 14px;
             line-height: 1.7;
+            max-width: 620px;
+            margin-bottom: 17px;
+        }
+
+        .hero-image {
+            width: 220px;
+            height: 190px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
         .hero-image img {
-            width: 230px;
-            max-width: 100%;
-            border-radius: 20px;
+            width: 180px;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 22px;
+            background: white;
+            box-shadow: 0 8px 20px rgba(20,83,45,.15);
         }
 
-        .register-button,
-        .add-course-button,
-        .manage-button,
-        .login-button {
+        /* BUTTON */
+        .btn {
             display: inline-block;
-            padding: 12px 20px;
-            margin-top: 12px;
-            border-radius: 9px;
+            padding: 10px 16px;
+            margin: 4px 5px 0 0;
+            border-radius: 8px;
             text-decoration: none;
+            font-size: 13px;
             font-weight: bold;
-            transition: 0.2s;
+            transition: .2s;
         }
 
-        .register-button {
+        .btn-green {
             background: #15803d;
             color: white;
         }
 
-        .register-button:hover {
+        .btn-green:hover {
             background: #14532d;
-            color: white;
         }
 
-        /* TOMBOL LOGIN UTAMA */
-        .login-button {
-            background: #059669;
-            color: white;
-            margin-right: 8px;
-        }
-
-        .login-button:hover {
-            background: #047857;
-            color: white;
-        }
-
-        .add-course-button {
+        .btn-white {
             background: white;
             color: #166534;
-            border: 2px solid #15803d;
-            margin-left: 8px;
+            border: 1px solid #15803d;
         }
 
-        .add-course-button:hover {
+        .btn-white:hover {
             background: #dcfce7;
-            color: #14532d;
         }
 
-        .manage-button {
-            background: #166534;
-            color: white;
+        /* INFO */
+        .welcome-info {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
         }
 
-        .manage-button:hover {
-            background: #14532d;
-            color: white;
+        .info-card {
+            background: white;
+            padding: 15px 18px;
+            border: 1px solid #dcfce7;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(22,101,52,.04);
         }
 
-        #katalog {
-            padding: 45px 0;
-        }
-
-        #katalog h2 {
+        .info-card strong {
+            display: block;
             color: #166534;
-            font-size: 29px;
+            font-size: 16px;
+            margin-bottom: 5px;
         }
 
-        .section-description {
+        .info-card span {
             color: #64748b;
-            margin-bottom: 25px;
+            font-size: 12px;
+        }
+
+        /* KATALOG */
+        #katalog {
+            padding: 32px 0 40px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            margin-bottom: 18px;
+            gap: 10px;
+        }
+
+        .section-heading h2 {
+            margin: 0 0 6px;
+            color: #14532d;
+            font-size: 25px;
+        }
+
+        .section-heading p {
+            margin: 0;
+            color: #64748b;
+            font-size: 13px;
         }
 
         .course-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 22px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
         }
 
-        .card {
+        /* COURSE CARD */
+        .course-card {
             background: white;
-            border: 1px solid #bbf7d0;
-            border-radius: 15px;
-            padding: 23px;
-            box-shadow: 0 5px 15px rgba(22, 101, 52, 0.07);
-            transition: transform 0.2s;
+            border: 1px solid #dcfce7;
+            border-radius: 13px;
+            overflow: hidden;
+            box-shadow: 0 4px 13px rgba(22,101,52,.06);
+            transition: .2s;
         }
 
-        .card:hover {
-            transform: translateY(-5px);
+        .course-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(22,101,52,.12);
+        }
+
+        .course-image {
+            width: 100%;
+            height: 155px;
+            object-fit: cover;
+            display: block;
+            background: #dcfce7;
+        }
+
+        .course-placeholder {
+            width: 100%;
+            height: 155px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            background: linear-gradient(135deg, #dcfce7, #86efac);
+        }
+
+        .course-content {
+            padding: 16px;
         }
 
         .course-code {
             display: inline-block;
             background: #dcfce7;
             color: #166534;
-            padding: 7px 12px;
+            padding: 6px 10px;
             border-radius: 20px;
-            font-size: 13px;
+            font-size: 11px;
             font-weight: bold;
         }
 
-        .card h3 {
+        .course-content h3 {
             color: #14532d;
-            margin-top: 15px;
+            font-size: 17px;
+            margin: 12px 0 7px;
         }
 
-        .card p {
+        .course-content p {
+            color: #64748b;
+            font-size: 12px;
             line-height: 1.6;
+            min-height: 38px;
+            margin: 0 0 12px;
         }
 
         .course-availability {
+            padding: 9px 10px;
+            border-radius: 7px;
             background: #f0fdf4;
-            padding: 10px;
-            border-radius: 8px;
+            color: #475569;
+            font-size: 12px;
         }
 
         .availability-count {
             color: #15803d;
         }
 
+        .course-action {
+            margin-top: 12px;
+        }
+
+        .course-action .btn {
+            margin: 0;
+        }
+
+        .empty-course {
+            grid-column: 1 / -1;
+            padding: 30px;
+            text-align: center;
+            background: white;
+            border: 1px dashed #86efac;
+            border-radius: 12px;
+            color: #64748b;
+        }
+
+        /* FOOTER */
         .footer {
             background: #14532d;
             color: white;
             text-align: center;
-            padding: 22px;
-            margin-top: 30px;
+            padding: 17px;
+            font-size: 12px;
         }
 
-        @media (max-width: 700px) {
+        /* RESPONSIVE */
+        @media (max-width: 850px) {
+            .course-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .hero h1 {
+                font-size: 28px;
+            }
+        }
+
+        @media (max-width: 600px) {
             .navbar-content {
                 flex-direction: column;
             }
 
             .navbar nav {
                 justify-content: center;
+                gap: 12px;
             }
 
             .hero {
                 flex-direction: column;
-                padding: 25px;
                 text-align: center;
+                padding: 25px 18px;
             }
 
             .hero h1 {
-                font-size: 28px;
+                font-size: 25px;
             }
 
-            .hero-image img {
-                width: 180px;
+            .hero-image {
+                width: 100%;
             }
 
-            .add-course-button {
-                margin-left: 0;
+            .welcome-info {
+                grid-template-columns: 1fr;
+            }
+
+            .course-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .section-heading {
+                align-items: flex-start;
+                flex-direction: column;
             }
         }
     </style>
@@ -310,66 +419,52 @@
 
                 <a href="{{ route('daftar') }}">Daftar Kursus</a>
 
-                <!-- TOMBOL LOGIN BARU -->
-                <a href="{{ route('login') }}" class="login-nav-button">
+                @auth
+                    <a href="{{ route('enrollments.index') }}"
+                       class="nav-enrollment">
+                        Enrollment
+                    </a>
+
+                    <a href="{{ route('courses.index') }}">
+                        Kelola Kursus
+                    </a>
+                @endauth
+
+                <a href="{{ route('login') }}" class="nav-login">
                     Login
-                </a>
-
-                <a href="{{ route('courses.index') }}">Kelola Kursus</a>
-
-                <a href="{{ route('courses.create') }}" class="nav-button">
-                    + Tambah Kursus
                 </a>
             </nav>
 
         </div>
     </header>
 
-    <!-- HALAMAN UTAMA -->
     <main class="container">
 
+        <!-- HERO -->
         <section class="hero">
 
             <div class="hero-content">
 
                 <p class="hero-label">
-                    BELAJAR WEB SECARA BERTAHAP
+                    PLATFORM PEMBELAJARAN ONLINE
                 </p>
 
                 <h1>
-                    Bangun Kemampuan Web dari PHP sampai Laravel
+                    Selamat Datang di KursusKu!
                 </h1>
 
-                <p>
-                    KursusKu menyediakan latihan terarah bagi pemula
-                    yang ingin belajar pemrograman web secara bertahap.
-                    Tingkatkan kemampuan dan raih keterampilan baru
-                    bersama KursusKu.
+                <p class="hero-description">
+                    Tingkatkan kemampuan teknologi dan pemrograman
+                    melalui pembelajaran yang terarah. Mulai perjalanan
+                    belajar web dari dasar hingga mahir bersama KursusKu.
                 </p>
 
-                <!-- TOMBOL LOGIN -->
-                <a href="{{ route('login') }}" class="login-button">
-                    Login Sekarang
-                </a>
-
-                <!-- TOMBOL PENDAFTARAN -->
-                <a href="{{ route('daftar') }}" class="register-button">
+                <a href="{{ route('daftar') }}" class="btn btn-green">
                     Mulai Belajar
                 </a>
 
-                <!-- TOMBOL TAMBAH KURSUS -->
-                <a href="{{ route('courses.create') }}" class="add-course-button">
-                    + Tambah Kursus
-                </a>
-
-                <!-- TOMBOL KELOLA KURSUS -->
-                <a href="{{ route('courses.index') }}" class="manage-button">
-                    Kelola Kursus
-                </a>
-
-                <!-- TOMBOL ENROLLMENT -->
-                <a href="{{ route('enrollments.create') }}" class="register-button">
-                    Daftar Enrollment
+                <a href="#katalog" class="btn btn-white">
+                    Lihat Katalog
                 </a>
 
             </div>
@@ -383,55 +478,116 @@
 
         </section>
 
+        <!-- INFORMASI -->
+        <section class="welcome-info">
+
+            <div class="info-card">
+                <strong>Belajar Online</strong>
+                <span>Akses materi pembelajaran dengan mudah.</span>
+            </div>
+
+            <div class="info-card">
+                <strong>Kursus Terarah</strong>
+                <span>Pilih kursus sesuai kebutuhan belajar.</span>
+            </div>
+
+            <div class="info-card">
+                <strong>Pengembangan Skill</strong>
+                <span>Tingkatkan keterampilan pemrograman.</span>
+            </div>
+
+        </section>
+
         <!-- KATALOG KURSUS -->
         <section id="katalog">
 
-            <h2>Kursus Pilihan</h2>
-
-            <p class="section-description">
-                Pilih kursus yang ingin kamu pelajari.
-            </p>
+            <div class="section-heading">
+                <div>
+                    <h2>Kursus Pilihan</h2>
+                    <p>
+                        Temukan kursus yang tersedia dan mulai belajar.
+                    </p>
+                </div>
+            </div>
 
             <div class="course-grid">
 
-                @foreach ($featured as $course)
+                @forelse ($featured as $course)
 
-                    <article class="card">
+                    @php
+                        $jumlahPeserta = $course->enrollments_count
+                            ?? $course->enrollments()->count();
 
-                        <span class="course-code">
-                            {{ $course['code'] }}
-                        </span>
+                        $kuota = (int) ($course->quota ?? 0);
 
-                        <h3>{{ $course['name'] }}</h3>
+                        $sisaKursi = max($kuota - $jumlahPeserta, 0);
+                    @endphp
 
-                        <p>{{ $course['description'] }}</p>
+                    <article class="course-card">
 
-                        <p class="course-availability">
+                        <!-- FOTO KURSUS -->
+                        @if ($course->cover_image)
+                            <img
+                                src="{{ asset('storage/' . $course->cover_image) }}"
+                                alt="{{ $course->name }}"
+                                class="course-image"
+                            >
+                        @else
+                            <div class="course-placeholder">
+                                📚
+                            </div>
+                        @endif
 
-                            <span class="availability-label">
-                                Kursi tersedia:
+                        <div class="course-content">
+
+                            <span class="course-code">
+                                {{ $course->code }}
                             </span>
 
-                            <strong
-                                class="availability-count"
-                                id="kursi-{{ $course['code'] }}"
-                                data-course-code="{{ $course['code'] }}"
-                            >
-                                Memuat...
-                            </strong>
+                            <h3>
+                                {{ $course->name }}
+                            </h3>
 
-                        </p>
+                            <p>
+                                {{ $course->description ?: 'Belum ada deskripsi kursus.' }}
+                            </p>
 
-                        <a
-                            href="{{ route('daftar') }}"
-                            class="register-button"
-                        >
-                            Daftar Sekarang
-                        </a>
+                            <div class="course-availability">
+                                Kursi tersedia:
+                                <strong class="availability-count">
+                                    {{ $sisaKursi }} kursi
+                                </strong>
+                            </div>
+
+                            <div class="course-action">
+                                @if ($sisaKursi > 0)
+                                    <a
+                                        href="{{ route('daftar') }}"
+                                        class="btn btn-green"
+                                    >
+                                        Daftar Sekarang
+                                    </a>
+                                @else
+                                    <span class="course-code">
+                                        Kuota Penuh
+                                    </span>
+                                @endif
+                            </div>
+
+                        </div>
 
                     </article>
 
-                @endforeach
+                @empty
+
+                    <div class="empty-course">
+                        <h3>Belum Ada Kursus</h3>
+                        <p>
+                            Kursus yang tersedia akan ditampilkan di sini.
+                        </p>
+                    </div>
+
+                @endforelse
 
             </div>
 
@@ -441,47 +597,9 @@
 
     <!-- FOOTER -->
     <footer class="footer">
-        <div class="container">
-            &copy; {{ date('Y') }} {{ $siteName }}.
-            Semua hak dilindungi.
-        </div>
+        &copy; {{ date('Y') }} {{ $siteName }}.
+        Semua hak dilindungi.
     </footer>
-
-    <!-- SCRIPT KETERSEDIAAN KURSUS -->
-    <script>
-        const courseIds = {
-            'WEB-01': 1,
-            'PHP-01': 2,
-            'LAR-01': 3
-        };
-
-        document.querySelectorAll('.availability-count').forEach(element => {
-
-            const code = element.dataset.courseCode;
-            const id = courseIds[code];
-
-            if (!id) {
-                element.textContent = 'Belum tersedia';
-                return;
-            }
-
-            fetch(`/courses/${id}/availability`)
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Gagal memuat kursi');
-                    }
-
-                    return response.json();
-                })
-                .then(data => {
-                    element.textContent = data.remaining + ' kursi';
-                })
-                .catch(() => {
-                    element.textContent = 'Tidak dapat dimuat';
-                });
-
-        });
-    </script>
 
 </body>
 </html>

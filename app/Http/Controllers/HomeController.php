@@ -2,30 +2,34 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
+
 class HomeController extends Controller
 {
+    /**
+     * Menampilkan halaman Beranda KursusKu.
+     */
     public function index()
     {
+        // Nama website
         $siteName = 'KursusKu';
 
-        $featured = [
-            [
-                'code' => 'WEB-01',
-                'name' => 'Web Dasar',
-                'description' => 'Belajar struktur HTML dan CSS dasar.',
-            ],
-            [
-                'code' => 'PHP-01',
-                'name' => 'PHP Dasar',
-                'description' => 'Belajar variabel, function, form, dan logika PHP.',
-            ],
-            [
-                'code' => 'LAR-01',
-                'name' => 'Laravel Fundamental',
-                'description' => 'Belajar route, controller, Blade, dan MVC.',
-            ],
-        ];
+        // Mengambil maksimal 6 kursus yang berstatus open
+        // Beserta jumlah peserta dan data foto kursus
+        $featured = Course::where('status', 'open')
+            ->withCount('enrollments')
+            ->latest()
+            ->take(6)
+            ->get();
 
-        return view('home', compact('siteName', 'featured'));
+        // Menghitung jumlah seluruh kursus yang tersedia
+        $totalCourses = Course::where('status', 'open')->count();
+
+        // Mengirim data ke halaman Beranda
+        return view('home', compact(
+            'siteName',
+            'featured',
+            'totalCourses'
+        ));
     }
 }

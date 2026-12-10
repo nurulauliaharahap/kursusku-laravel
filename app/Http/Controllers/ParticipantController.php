@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\Participant;
+use App\Support\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -31,7 +32,10 @@ class ParticipantController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('participants.index', compact('participants', 'search'));
+        return view('participants.index', compact(
+            'participants',
+            'search'
+        ));
     }
 
     /**
@@ -39,8 +43,10 @@ class ParticipantController extends Controller
      */
     public function show($id): View
     {
-        $participant = Participant::with('courses', 'enrollments')
-            ->findOrFail($id);
+        $participant = Participant::with(
+            'courses',
+            'enrollments'
+        )->findOrFail($id);
 
         return view('participants.show', compact('participant'));
     }
@@ -57,19 +63,22 @@ class ParticipantController extends Controller
 
     /**
      * Menyimpan pendaftaran peserta, foto, dan kursus.
-     * Data peserta tetap disimpan meskipun kursus belum ditemukan.
      */
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'nama'   => ['required', 'string', 'max:100'],
-            'email'  => ['required', 'email', 'max:255'],
-            'phone'  => ['required', 'string', 'max:20'],
-            'photo'  => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'nama' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:255'],
+            'phone' => ['required', 'string', 'max:20'],
+            'photo' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048'
+            ],
             'kursus' => ['required', 'in:WEB-01,PHP-01,LAR-01'],
         ]);
 
-        // Nama kursus yang ditampilkan jika kursus belum ada di database.
         $namaKursus = [
             'WEB-01' => 'Web Dasar',
             'PHP-01' => 'PHP Dasar',
@@ -78,18 +87,14 @@ class ParticipantController extends Controller
 
         $kodeKursus = $validated['kursus'];
 
-        // Cari kursus di database berdasarkan kode yang dipilih.
         $course = Course::where('code', $kodeKursus)->first();
 
-        // Gunakan nama dari database jika ditemukan.
-        // Jika tidak, gunakan nama kursus dari daftar di atas.
         $kursusTerpilih = $course
             ? $course->name
             : ($namaKursus[$kodeKursus] ?? $kodeKursus);
 
         $photoPath = null;
 
-        // Simpan foto jika peserta mengunggah foto.
         if ($request->hasFile('photo')) {
             $photoPath = $request->file('photo')->store(
                 'participants',
@@ -98,20 +103,18 @@ class ParticipantController extends Controller
         }
 
         try {
-            // Simpan peserta dan hubungan kursus dalam transaksi.
             $participant = DB::transaction(function () use (
                 $validated,
                 $photoPath,
                 $course
             ) {
                 $participant = Participant::create([
-                    'name'  => $validated['nama'],
+                    'name' => $validated['nama'],
                     'email' => $validated['email'],
                     'phone' => $validated['phone'],
                     'photo' => $photoPath,
                 ]);
 
-                // Hubungkan kursus hanya jika ditemukan di database.
                 if ($course) {
                     $participant->courses()->attach($course->id, [
                         'status' => 'pending',
@@ -120,8 +123,28 @@ class ParticipantController extends Controller
 
                 return $participant;
             });
+
+            // AUDIT LOG: CREATE PARTICIPANT
+            ActivityLogger::log(
+                'CREATE',
+                'Participant',
+                $participant->id,
+                'Menambahkan Participant ' . $participant->name .
+                ' dengan email ' . $participant->email . '.'
+            );
+
+            // Catat enrollment jika kursus ditemukan
+            if ($course) {
+                ActivityLogger::log(
+                    'CREATE',
+                    'Enrollment',
+                    $participant->id,
+                    'Mendaftarkan Participant ' . $participant->name .
+                    ' ke Course ' . $course->name . '.'
+                );
+            }
+
         } catch (\Throwable $exception) {
-            // Hapus foto jika proses penyimpanan gagal.
             if ($photoPath) {
                 Storage::disk('public')->delete($photoPath);
             }
@@ -129,11 +152,10 @@ class ParticipantController extends Controller
             throw $exception;
         }
 
-        // Arahkan peserta ke halaman Pendaftaran Berhasil.
         return redirect()
             ->route('daftar.berhasil')
             ->with('pendaftaran', [
-                'nama'   => $participant->name,
+                'nama' => $participant->name,
                 'kursus' => $kursusTerpilih,
             ]);
     }
@@ -146,10 +168,15 @@ class ParticipantController extends Controller
         $participant = Participant::findOrFail($id);
 
         $validated = $request->validate([
-            'name'  => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:20'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'photo' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048'
+            ],
         ]);
 
         $oldPhoto = $participant->photo;
@@ -165,7 +192,17 @@ class ParticipantController extends Controller
 
         $participant->update($validated);
 
-        // Hapus foto lama setelah foto baru berhasil disimpan.
+        // AUDIT LOG: UPDATE PARTICIPANT
+        ActivityLogger::log(
+            'UPDATE',
+            'Participant',
+            $participant->id,
+            'Memperbarui data Participant ' .
+            $participant->name .
+            ' dengan email ' . $participant->email . '.'
+        );
+
+        // Hapus foto lama setelah foto baru berhasil disimpan
         if ($request->hasFile('photo') && $oldPhoto) {
             Storage::disk('public')->delete($oldPhoto);
         }
@@ -181,12 +218,26 @@ class ParticipantController extends Controller
     public function destroy($id): RedirectResponse
     {
         $participant = Participant::findOrFail($id);
+
         $photo = $participant->photo;
+        $participantId = $participant->id;
+        $participantName = $participant->name;
+        $participantEmail = $participant->email;
 
         DB::transaction(function () use ($participant) {
             $participant->courses()->detach();
             $participant->delete();
         });
+
+        // AUDIT LOG: DELETE PARTICIPANT
+        ActivityLogger::log(
+            'DELETE',
+            'Participant',
+            $participantId,
+            'Menghapus Participant ' .
+            $participantName .
+            ' dengan email ' . $participantEmail . '.'
+        );
 
         if ($photo) {
             Storage::disk('public')->delete($photo);
